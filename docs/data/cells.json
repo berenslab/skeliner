@@ -1,0 +1,35 @@
+[
+ {
+  "slug": "ac-h15",
+  "label": "Amacrine cell (type H15)",
+  "faces": 524389,
+  "has": {
+   "cut_pieces": 1,
+   "fusions": 45,
+   "gaps": 3,
+   "discarded": 6
+  }
+ },
+ {
+  "slug": "bc",
+  "label": "Bipolar cell",
+  "faces": 217783,
+  "has": {
+   "cut_pieces": 1,
+   "fusions": 14,
+   "gaps": 0,
+   "discarded": 3
+  }
+ },
+ {
+  "slug": "ac-h19",
+  "label": "Amacrine cell (type H19)",
+  "faces": 509591,
+  "has": {
+   "cut_pieces": 1,
+   "fusions": 11,
+   "gaps": 0,
+   "discarded": 1
+  }
+ }
+]

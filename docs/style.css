@@ -1,0 +1,546 @@
+:root {
+  --bg: #0a0f1a;
+  --panel: rgba(13, 18, 30, 0.86);
+  --line: #1e2636;
+  --text: #d6dbe4;
+  --muted: #8a93a5;
+  --accent: #ff6619;
+  --link: #6aa8f5;
+  --code-bg: #0f1524;
+  --bar: 48px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ── the bar ─────────────────────────────────────────────────────── */
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  background: rgba(10, 15, 26, 0.94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+}
+
+.brand {
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.crumb {
+  color: var(--muted);
+  font-size: 14px;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar select {
+  background: var(--code-bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.out {
+  font-size: 14px;
+}
+
+/* ── the two columns ─────────────────────────────────────────────── */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+
+.story {
+  padding: 8px 40px 0 48px;
+  max-width: 720px;
+  justify-self: end;
+  width: 100%;
+}
+
+.stage {
+  position: sticky;
+  top: var(--bar);
+  height: calc(100vh - var(--bar));
+  border-left: 1px solid var(--line);
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+}
+
+.view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ── the steps ───────────────────────────────────────────────────── */
+
+/* A stop is what the view shows at once: a step, or one half of a step that
+   repairs (what it found, then its repair), each tall enough to scroll
+   through. */
+.step {
+  padding: 48px 0;
+  min-height: 62vh;
+}
+
+.step.split {
+  padding-top: 40px;
+  padding-bottom: 40px;
+  min-height: 0;
+}
+
+[data-stop] {
+  padding-left: 20px;
+  border-left: 2px solid transparent;
+  transition: border-color 0.25s;
+}
+
+.part {
+  min-height: 48vh;
+  padding-top: 8px;
+  padding-bottom: 28px;
+}
+
+.step:last-child {
+  min-height: 100vh;
+}
+
+[data-stop].active {
+  border-left-color: var(--accent);
+}
+
+h1 {
+  font-size: 34px;
+  line-height: 1.2;
+  margin: 24px 0 16px;
+}
+
+h2 {
+  font-size: 23px;
+  margin: 0 0 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.n {
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 22px;
+}
+
+p {
+  margin: 0 0 14px;
+}
+
+.lead {
+  font-size: 18px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+p code,
+dd code,
+.foot code {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 0.88em;
+}
+
+.facts {
+  color: var(--muted);
+}
+
+.facts b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.cell div {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.cell dt {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cell dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0 0 14px;
+}
+
+pre .k {
+  color: #c792ea;
+}
+
+pre .s {
+  color: #c3e88d;
+}
+
+pre .c {
+  color: #697098;
+}
+
+pre .n {
+  color: #f78c6c;
+  min-width: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+details {
+  margin: 0 0 14px;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+pre.log {
+  color: #a9b2c3;
+  font-size: 12px;
+  white-space: pre;
+}
+
+.foot {
+  margin-top: 40px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ── the panel over the view ─────────────────────────────────────── */
+
+.hud {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: min(340px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  backdrop-filter: blur(4px);
+}
+
+.hud-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+.hud-head strong {
+  font-size: 15px;
+}
+
+#hud-stage {
+  color: var(--muted);
+}
+
+.toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.toggle[hidden] {
+  display: none;
+}
+
+.toggle button,
+.hud .row button {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  padding: 4px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle button + button {
+  border-left: 1px solid var(--line);
+}
+
+.toggle button[aria-pressed="true"] {
+  background: #23304a;
+  color: #fff;
+}
+
+.legend {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.legend li label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.legend input {
+  margin: 0;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.legend .num {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.hud .row label {
+  min-width: 58px;
+  color: var(--muted);
+}
+
+.row input[type="range"] {
+  flex: 1;
+}
+
+.nav {
+  justify-content: space-between;
+}
+
+.sites {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sites[hidden] {
+  display: none;
+}
+
+#site-label {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud .row button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 10px;
+}
+
+.hud .row button:hover,
+.toggle button:hover {
+  background: #1a2335;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: var(--bg);
+  padding: 24px;
+  text-align: center;
+}
+
+.loading[hidden] {
+  display: none;
+}
+
+/* ── narrow screens: the view on top, the text below ─────────────── */
+
+@media (max-width: 900px) {
+  .layout {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .stage {
+    height: 52vh;
+    z-index: 5;
+    border-left: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .story {
+    padding: 0 18px;
+    max-width: none;
+  }
+
+  .step {
+    padding: 32px 0;
+    min-height: 40vh;
+  }
+
+  .step.split {
+    min-height: 0;
+  }
+
+  [data-stop] {
+    padding-left: 14px;
+  }
+
+  .part {
+    min-height: 34vh;
+  }
+
+  .hud {
+    left: 8px;
+    bottom: 8px;
+    width: calc(100% - 16px);
+    max-height: 46%;
+    font-size: 12px;
+  }
+
+  .crumb {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+.none {
+  border: 1px solid #4a3f22;
+  background: #1c1810;
+  color: #e9dcae;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+/* the viewer's orientation gizmo, in the view's top-left corner */
+.view canvas.gizmo {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  pointer-events: none;
+}
+
+.keys {
+  margin: 8px 0 0;
+}
+
+.keys summary {
+  font-size: 12px;
+  margin: 0;
+}
+
+.keys p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  background: var(--code-bg);
+}

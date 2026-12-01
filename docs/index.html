@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>skeliner · mesh preprocessing, step by step</title>
+    <meta
+      name="description"
+      content="Every step of skeliner's mesh preprocessing, run on a real neuron and shown in 3D."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3v26M16 12l-9-6M16 12l9-6M16 20l-8 7M16 20l8 7' stroke='%23ff6619' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="https://github.com/berenslab/skeliner">skeliner</a>
+      <span class="crumb">mesh preprocessing, step by step</span>
+      <select id="cell-select" hidden aria-label="Cell shown"></select>
+      <a class="out" href="https://github.com/berenslab/skeliner">GitHub</a>
+    </header>
+
+    <div class="layout">
+      <main class="story">
+        <section class="step" data-stop id="intro" data-step="intro">
+          <h1>Mesh preprocessing, step by step</h1>
+          <p class="lead">
+            A neuron's mesh from a connectomics segmentation is a surface built
+            with marching cubes, one chunk of the volume at a time, and merged
+            where the chunks meet. Where the merge fails, or where the surface
+            traces something it should not, the mesh goes wrong in ways a
+            skeletonizer trips over: walls across neurites, organelles inside
+            the cell, branches glued together, pieces broken off.
+          </p>
+          <p>
+            <code>sk.preprocess</code> finds and repairs these in one call. This
+            page runs it one step at a time on a real cell; the view beside the
+            text shows the mesh as each step finds it and leaves it.
+          </p>
+          <dl class="cell">
+            <div><dt>Cell</dt><dd data-c="label"></dd></div>
+            <div><dt>Data</dt><dd data-c="source"></dd></div>
+            <div><dt>Faces</dt><dd data-c="raw_faces"></dd></div>
+            <div><dt>Vertices</dt><dd data-c="raw_vertices"></dd></div>
+            <div><dt>skeliner</dt><dd data-c="skeliner"></dd></div>
+          </dl>
+          <pre><code class="py">import skeliner as sk
+
+mesh = sk.io.load_mesh("cell.obj")
+mesh, components = sk.preprocess(mesh, compact=True, verbose=True)
+skel = sk.skeletonize(mesh, components=components, verbose=True)</code></pre>
+          <p>
+            Below is the same pipeline as its public steps, in
+            <code>preprocess</code>' order. Until the last step every step keeps
+            the ids of the faces and vertices it is given, so what one step finds
+            stays valid for the next. Where <code>preprocess</code> does a little
+            more than the public call shows, the text says so.
+          </p>
+          <p class="hint">
+            The view works as <code>sk.viewer</code> does: drag to turn the cell
+            any way round, scroll to zoom, right-drag to pan, right-click (or
+            Ctrl-click) a point to centre on it; X, Y and Z look along an axis
+            and R from the other side. A step about one place opens on it;
+            <kbd>[</kbd> <kbd>]</kbd> or the arrows in the panel go through the
+            other places the step found, F focuses on the one shown, and
+            <em>Whole cell</em> flies back.
+          </p>
+        </section>
+
+        <section class="step split" id="patches" data-step="patches" data-needs="cut_pieces">
+          <div class="part" data-stop data-at="0">
+            <h2><span class="n">1</span>Parallel patches</h2>
+            <p>
+              Each chunk of the volume is meshed on its own, and the chunks'
+              meshes are merged along the planes between them. Where the merge
+              fails, each chunk closes its side of the neurite with a flat cap in
+              the plane: two sheets of faces a few nanometres apart, one facing
+              each way, a double wall across the neurite. Everything beyond the
+              wall is cut off from the cell, a piece of the mesh on its own that a
+              skeleton from the soma never reaches.
+            </p>
+            <p>
+              <code>find_chunk_boundaries</code> finds the chunk planes from the
+              mesh alone, where many vertices share one coordinate exactly.
+              <code>find_parallel_patches</code> flags patches of faces lying flat
+              in those planes that have a partner facing the other way across the
+              plane.
+            </p>
+            <p class="facts">
+              Here: <b data-c="patches"></b> patches of
+              <b data-c="patch_faces"></b> faces, which cut off
+              <b data-c="cut_pieces"></b> piece(s) of <b data-c="cut_faces"></b>
+              faces. The view shows the wall that cut off the largest, seen along
+              it.
+            </p>
+            <pre><code class="py">bounds = sk.pre.find_chunk_boundaries(mesh)
+patches = sk.pre.find_parallel_patches(mesh, boundaries=bounds, verbose=True)</code></pre>
+            <details>
+              <summary>Output</summary>
+              <pre class="log" data-log="find_parallel_patches"></pre>
+            </details>
+          </div>
+          <div class="part" data-stop data-at="1">
+            <p>
+              <code>remove_parallel_patches</code> takes out the part of each
+              patch that overlaps its partner and zips the rims the two sides leave
+              into one strip, sealing the outer surface across the seam. The piece
+              the wall cut off is part of the cell again.
+            </p>
+            <p class="facts">
+              Here: <b data-c="patch_removed"></b> faces taken out (left as a
+              faint red ghost), <b data-c="patch_stitched"></b> stitched in.
+            </p>
+            <pre><code class="py">mesh = sk.pre.remove_parallel_patches(
+    mesh, patches=patches, boundaries=bounds, verbose=True
+)</code></pre>
+            <details>
+              <summary>Output</summary>
+              <pre class="log" data-log="remove_parallel_patches"></pre>
+            </details>
+          </div>
+        </section>
+
+        <section class="step" data-stop id="organelles" data-step="organelles">
+          <h2><span class="n">2</span>Organelles</h2>
+          <p>
+            The segmentation also traces membranes inside the cell:
+            mitochondria, endoplasmic reticulum, the nuclear envelope. A few come
+            out as closed shells inside the cell (isolated organelles). Most are
+            pockets, where the cell's surface folds inward to wrap the organelle
+            and comes back out. Left in, they turn into phantom branches of the
+            skeleton.
+          </p>
+          <p>
+            <code>compute_mesh_stats</code> measures for every face whether it
+            looks out of the cell or into it, and finds the mesh's connected
+            pieces. <code>find_organelles</code> seeds a pocket at each cluster of
+            faces looking inward whose view mostly stays inside the cell, floods
+            it, and grows it across every face that looks into a fold. Whole
+            pieces that look inward are isolated organelles.
+          </p>
+          <p class="facts">
+            Here: <b data-c="pocket"></b> pocket faces and
+            <b data-c="isolated"></b> isolated ones.
+          </p>
+          <pre><code class="py">mesh_stats = sk.pre.compute_mesh_stats(mesh, verbose=True)
+organelles = sk.pre.find_organelles(mesh, mesh_stats=mesh_stats, verbose=True)</code></pre>
+          <details>
+            <summary>Output</summary>
+            <pre class="log" data-log="compute_mesh_stats find_organelles"></pre>
+          </details>
+        </section>
+
+        <section class="step" data-stop id="soma" data-step="soma">
+          <h2><span class="n">3</span>Soma</h2>
+          <p>
+            The soma is the skeleton's root. <code>find_soma</code> finds the
+            nucleus by the void it leaves in the mesh's z-slices, then grows rings
+            of vertices over the surface from the nucleus outward. The rings widen
+            through the soma and narrow into the neurites, and the soma ends where
+            they narrow. An ellipsoid fitted to the rings claims the soma's
+            vertices. Every threshold comes from the mesh itself, and a cell whose
+            soma the mesh cannot give gets none.
+          </p>
+          <p class="facts">
+            Here: an ellipsoid of <b data-c="soma_axes"></b> µm (semi-axes) round
+            a nucleus <b data-c="nucleus_r"></b> µm in radius.
+          </p>
+          <pre><code class="py">soma = sk.pre.find_soma(
+    mesh, organelles=organelles, mesh_stats=mesh_stats, verbose=True
+)</code></pre>
+          <details>
+            <summary>Output</summary>
+            <pre class="log" data-log="find_soma"></pre>
+          </details>
+        </section>
+
+        <section class="step" data-stop id="fusions" data-step="fusions" data-needs="fusions">
+          <h2><span class="n">4</span>Fusions</h2>
+          <p>
+            Where two branches touch, the mesh can join them: an edge shared by
+            more than two faces, a face twice over, a vertex where two fans of
+            faces meet at a point. A skeleton follows such a join and closes a
+            loop the cell does not have. <code>find_fusions</code> finds these
+            non-manifold places and the faces round them.
+          </p>
+          <p class="facts">
+            Here: <b data-c="fusions"></b> fusions, <b data-c="fusion_faces"></b>
+            faces.
+          </p>
+          <pre><code class="py">fusions = sk.pre.find_fusions(mesh, mesh_stats=mesh_stats, verbose=True)</code></pre>
+          <details>
+            <summary>Output</summary>
+            <pre class="log" data-log="find_fusions"></pre>
+          </details>
+        </section>
+
+        <section class="step" data-stop id="gaps" data-step="gaps" data-needs="gaps">
+          <h2><span class="n">5</span>Pieces apart, and their gaps</h2>
+          <p>
+            A neurite can come out broken: a thin stretch of it lost, and the
+            piece beyond it apart from the cell. <code>find_disconnected</code>
+            lists the pieces apart from the soma's, leaving out organelles and
+            anything the cell's surface encloses; given the fusions, it also
+            splits the cell along them. <code>find_gaps</code> finds where each
+            piece should join: the closest pair of tips, preferring a piece's end
+            to its flank, within a reach set by the piece's own size. A speck far
+            from everything is debris, not a break.
+          </p>
+          <p class="facts">
+            Here: <b data-c="pieces"></b> piece(s) apart of
+            <b data-c="piece_faces"></b> faces, and <b data-c="gaps"></b> gap(s)
+            of <b data-c="gap_dists"></b>.
+          </p>
+          <pre><code class="py">disconnected = sk.pre.find_disconnected(
+    mesh, soma=soma, organelles=organelles, fusions=fusions,
+    mesh_stats=mesh_stats, verbose=True,
+)
+gaps = sk.pre.find_gaps(
+    mesh, soma=soma, disconnected=disconnected, fusions=fusions,
+    mesh_stats=mesh_stats, verbose=True,
+)</code></pre>
+          <details>
+            <summary>Output</summary>
+            <pre class="log" data-log="find_disconnected find_gaps"></pre>
+          </details>
+        </section>
+
+        <section class="step split" id="bridges" data-step="bridges" data-needs="gaps">
+          <div class="part" data-stop data-at="0">
+            <h2><span class="n">6</span>Bridging the gaps</h2>
+            <p>
+              <code>remove_gaps</code> first peels each gap's tips back to clean
+              rims: the faces in red go, on the piece and on the cell.
+            </p>
+            <p class="facts">
+              Here: <b data-c="peeled_faces"></b> faces peeled.
+            </p>
+          </div>
+          <div class="part" data-stop data-at="1">
+            <p>
+              Then it zips the two rims together into a short tube, skipping a
+              bridge that would strand more of the cell than it wins back.
+              <code>preprocess</code> then looks again: a piece still apart that
+              holds an organelle is arbor, whatever its size, and is bridged too.
+            </p>
+            <p class="facts">
+              Here: <b data-c="bridge_faces"></b> faces added;
+              <b data-c="rejoined"></b> more bridge(s) for pieces holding
+              organelles.
+            </p>
+            <pre><code class="py">mesh = sk.pre.remove_gaps(
+    mesh, gaps=gaps, fusions=fusions, mesh_stats=mesh_stats, verbose=True
+)</code></pre>
+            <details>
+              <summary>Output</summary>
+              <pre class="log" data-log="remove_gaps"></pre>
+            </details>
+          </div>
+        </section>
+
+        <section class="step split" id="defuse" data-step="defuse" data-needs="fusions">
+          <div class="part" data-stop data-at="0">
+            <h2><span class="n">7</span>Removing the fusions</h2>
+            <p>
+              With the gaps bridged, the fusions go. The view is back at the
+              largest fusion: the faces in red are the ones taken out.
+            </p>
+          </div>
+          <div class="part" data-stop data-at="1">
+            <p>
+              <code>remove_fusions</code> deletes the fusion faces and gives every
+              vertex two branches still share its own copy for each branch, so
+              the branches no longer touch. <code>preprocess</code> also splits
+              the pinches the parallel patches' removal left behind.
+            </p>
+            <p class="facts">
+              Here: <b data-c="fusion_removed"></b> faces taken out (left as a
+              faint red ghost).
+            </p>
+            <pre><code class="py">mesh = sk.pre.remove_fusions(
+    mesh, fusions=fusions, mesh_stats=mesh_stats, verbose=True
+)</code></pre>
+            <details>
+              <summary>Output</summary>
+              <pre class="log" data-log="remove_fusions"></pre>
+            </details>
+          </div>
+        </section>
+
+        <section class="step" data-stop id="breakup" data-step="breakup">
+          <h2><span class="n">8</span>Breaking the mesh up</h2>
+          <p>
+            <code>break_up_mesh</code> sets the soma and the organelles aside,
+            finds the connected pieces of what is left, and sorts them: neurites;
+            pieces the organelles wall in, which are organelles it missed; pieces
+            of the soma; and fragments too small to be arbor, which are
+            discarded.
+          </p>
+          <p class="facts">
+            Here: <b data-c="neurites"></b> neurite(s),
+            <b data-c="discarded"></b> discarded piece(s) of
+            <b data-c="discarded_faces"></b> faces, and
+            <b data-c="organelle_faces"></b> organelle faces.
+          </p>
+          <pre><code class="py">components = sk.pre.break_up_mesh(mesh, soma, organelles, verbose=True)</code></pre>
+          <details>
+            <summary>Output</summary>
+            <pre class="log" data-log="break_up_mesh"></pre>
+          </details>
+        </section>
+
+        <section class="step split" id="fill" data-step="fill">
+          <div class="part" data-stop data-at="0">
+            <h2><span class="n">9</span>Filling the holes</h2>
+            <p>
+              The holes are the organelles' doing. A pocket is the surface folded
+              in round an organelle, so where the break-up set the organelles
+              apart, each pocket leaves its mouth open in the neurite's surface;
+              the mesh had a few openings of its own too. The view shows the
+              organelles in green through the see-through surface, at the largest
+              hole; untick <em>organelles</em> in the panel to see the bare
+              holes.
+            </p>
+          </div>
+          <div class="part" data-stop data-at="1">
+            <p>
+              <code>fill_holes</code> patches the holes along the neurites with
+              triangles about as long as the median edge, faired into the surface
+              round them, so that each neurite is a tube again and the skeleton's
+              geodesic shells go round it whole. Holes at the soma and at the ends
+              of tubes stay open. <code>preprocess</code> adds each patch to the
+              neurite it closes.
+            </p>
+            <p class="facts">
+              Here: <b data-c="fill_faces"></b> faces added,
+              <b data-c="fill_moved"></b> vertices faired.
+            </p>
+            <pre><code class="py">unfaired = mesh.vertices
+mesh = sk.pre.fill_holes(
+    mesh, organelles=components.organelles, soma=components.soma,
+    neurites=components.neurites, mesh_stats=mesh_stats, verbose=True,
+)</code></pre>
+            <details>
+              <summary>Output</summary>
+              <pre class="log" data-log="fill_holes"></pre>
+            </details>
+          </div>
+        </section>
+
+        <section class="step" data-stop id="isolate" data-step="isolate">
+          <h2><span class="n">10</span>Cutting the organelles free</h2>
+          <p>
+            A pocket's wall still shares the vertices of its mouth with the
+            surface the patch now closes. <code>isolate_organelles</code> gives
+            every organelle its own copies of those vertices, so each comes away
+            as a piece of its own, sharing no vertex with the soma or the arbor.
+            A copy goes where its vertex stood before the fill faired the
+            surface.
+          </p>
+          <p class="facts">
+            Here: <b data-c="cut_free"></b> vertices copied.
+          </p>
+          <pre><code class="py">mesh = sk.pre.isolate_organelles(
+    mesh, components.organelles, positions=unfaired,
+    mesh_stats=mesh_stats, verbose=True,
+)</code></pre>
+        </section>
+
+        <section class="step" data-stop id="compact" data-step="compact">
+          <h2><span class="n">11</span>Compacting</h2>
+          <p>
+            Until here every step kept the ids of the faces and vertices it was
+            given: a face taken out collapsed to a point, new ones were appended.
+            So the components found along the way stayed valid.
+            <code>compact_mesh</code> drops the collapsed faces and the unused
+            vertices and renumbers the mesh and the components together.
+          </p>
+          <p class="facts">
+            Here: <b data-c="final_faces"></b> faces in use become a mesh of
+            <b data-c="clean_faces"></b> faces and
+            <b data-c="clean_vertices"></b> vertices.
+          </p>
+          <pre><code class="py">mesh, components = sk.pre.compact_mesh(mesh, components=components, verbose=True)</code></pre>
+          <details>
+            <summary>Output</summary>
+            <pre class="log" data-log="compact_mesh"></pre>
+          </details>
+        </section>
+
+        <section class="step" data-stop id="preprocess" data-step="preprocess">
+          <h2><span class="n">12</span>All in one call</h2>
+          <p>
+            Everything above is one call. Its result is exactly the result of the
+            steps above, and <code>components.record</code> keeps what the run
+            decided (where it cut patches and fusions, bridged gaps and filled
+            holes) for <code>sk.qc.report</code>.
+          </p>
+          <pre><code class="py">mesh = sk.io.load_mesh("cell.obj")
+mesh, components = sk.preprocess(mesh, compact=True, verbose=True)</code></pre>
+          <details open>
+            <summary>Output</summary>
+            <pre class="log" data-log="preprocess"></pre>
+          </details>
+        </section>
+
+        <section class="step" data-stop id="skeleton" data-step="skeleton">
+          <h2><span class="n">13</span>The skeleton</h2>
+          <p>
+            From the cleaned mesh and its components, <code>sk.skeletonize</code>
+            skeletonizes each neurite from the soma outward and joins them at the
+            soma. Each ball is a node, sized by its radius. The soma's node keeps
+            one radius, its sphere's; it is drawn as what the skeleton keeps of
+            the soma, the ellipsoid fitted to it, with its three axes in white.
+          </p>
+          <p class="facts">
+            Here: <b data-c="skel_nodes"></b> nodes; the soma's semi-axes
+            <b data-c="skel_soma_axes"></b> µm.
+          </p>
+          <p>
+            Save it as NPZ: it keeps all of it, every radius estimate, the soma's
+            ellipsoid and nucleus, and which mesh vertices each node stands for.
+            SWC keeps one radius a node and no soma shape.
+          </p>
+          <pre><code class="py">skel = sk.skeletonize(mesh, components=components, verbose=True)
+skel.to_npz("cell.npz")
+# skel.to_swc("cell.swc", scale=1e-3)  # nm to µm; one radius a node, no soma shape</code></pre>
+          <details>
+            <summary>Output</summary>
+            <pre class="log" data-log="skeletonize"></pre>
+          </details>
+          <footer class="foot">
+            Built with skeliner <span data-c="skeliner"></span> on
+            <span data-c="built"></span> by <code>docs/build.py</code>.
+            <a href="https://github.com/berenslab/skeliner">skeliner on GitHub</a>
+            · <a href="https://pypi.org/project/skeliner/">PyPI</a>
+          </footer>
+        </section>
+      </main>
+
+      <aside class="stage" aria-label="3D view of the cell">
+        <div id="view" class="view"></div>
+        <div class="hud">
+          <div class="hud-head">
+            <strong id="hud-title"></strong>
+            <span id="hud-stage"></span>
+          </div>
+          <div id="hud-toggle" class="toggle" role="group" aria-label="Before or after the step">
+            <button type="button" data-at="0">Before</button>
+            <button type="button" data-at="1">After</button>
+          </div>
+          <ul id="hud-legend" class="legend"></ul>
+          <div class="row">
+            <label for="opacity" title="Opacity of the grey rest of the surface">Surface</label>
+            <input id="opacity" type="range" min="0" max="1" step="0.05" value="0.3" />
+          </div>
+          <div class="row">
+            <label for="overlay-opacity" title="Opacity of every coloured layer">Overlays</label>
+            <input id="overlay-opacity" type="range" min="0" max="1" step="0.05" value="1" />
+          </div>
+          <div class="row nav">
+            <span id="hud-sites" class="sites">
+              <button type="button" id="site-prev" aria-label="Previous place">‹</button>
+              <span id="site-label"></span>
+              <button type="button" id="site-next" aria-label="Next place">›</button>
+            </span>
+            <button type="button" id="whole" class="whole">Whole cell</button>
+          </div>
+          <details class="keys">
+            <summary>Controls</summary>
+            <p>
+              Drag: turn · scroll: zoom · right-drag: pan · right-click or
+              Ctrl-click: centre on a point · X Y Z: look along an axis, R:
+              from the other side · [ ]: the step's places · F: focus
+            </p>
+          </details>
+        </div>
+        <div id="loading" class="loading">Loading the cell …</div>
+      </aside>
+    </div>
+  </body>
+</html>
